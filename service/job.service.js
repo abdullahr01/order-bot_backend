@@ -275,7 +275,7 @@ export class JobService {
     return { ...rows, photos };
   }
 
-  /** Photos no dish uses, uploaded more than a day ago (a dish may still be being made). */
+  /** Photos no dish or logo uses, uploaded more than a day ago (a dish may still be being made). */
   async #photos({ now, dryRun }) {
     const storage = this.#photoStorage;
     if (!storage?.folders) return { checked: 0, unused: 0 };

@@ -111,10 +111,13 @@ export class JobRepository {
     return { pairing_codes: codes.length, diner_order_refs: refs.length, idempotency_keys: keys.length };
   }
 
-  /** Every dish photo URL a restaurant uses now. */
+  /** Every photo URL a restaurant uses now: its dishes' photos and its logo. */
   async photoUrls(tenantId, sql = this.#sql) {
-    const rows = await sql`select photo_url from dinein.menu_items where tenant_id = ${tenantId} and photo_url is not null`;
-    return new Set(rows.map((row) => row.photo_url));
+    const rows = await sql`
+      select photo_url as url from dinein.menu_items where tenant_id = ${tenantId} and photo_url is not null
+      union
+      select logo_url from dinein.tenants where id = ${tenantId} and logo_url is not null`;
+    return new Set(rows.map((row) => row.url));
   }
 
   async tenantExists(tenantId, sql = this.#sql) {

@@ -1,5 +1,5 @@
-// Every route the four apps call exists (the partner's mock answers exactly these 87),
-// and anything else is the plain "not found". Rolled back.
+// Every route the four apps call exists (the partner's mock answers these 87, plus our
+// 2 logo routes), and anything else is the plain "not found". Rolled back.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -41,10 +41,12 @@ const ROUTES = [
   ['PATCH', '/admin/tenants/:id/onboarding'], ['POST', '/admin/tenants/:id/plan'], ['DELETE', '/admin/tenants/:id/plan/scheduled'],
   ['POST', '/admin/tenants/:id/status'], ['POST', '/admin/tenants/:id/addons'], ['DELETE', '/admin/tenants/:id/addons/:addonId'],
   ['POST', '/admin/tenants/:id/overrides'], ['DELETE', '/admin/tenants/:id/overrides/:overrideId'],
+  // Asked for by the partner on 2026-12-02; not in core's mock yet.
+  ['PUT', '/portal/logo'], ['DELETE', '/portal/logo'],
 ];
 
-test('all 87 routes the apps use exist, and nothing else does', () => harness.run(async (api) => {
-  assert.equal(ROUTES.length, 87);
+test('all 89 routes the apps use exist, and nothing else does', () => harness.run(async (api) => {
+  assert.equal(ROUTES.length, 89);
   const { id, ownerToken } = await api.restaurant();
   const deviceToken = await api.pairCounter(ownerToken, (await api.call('GET', '/portal/me', { token: ownerToken })).body.branches[0].id);
   const fill = (path) => path

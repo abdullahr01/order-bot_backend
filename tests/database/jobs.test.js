@@ -184,7 +184,7 @@ test('the billing period: a waiting downgrade starts at the period end, then a n
   assert.equal((await api.call('GET', `/admin/tenants/${downgrading.id}`, { token: founder })).body.subscription.currentPeriodEnd, '2027-01-04T08:00:00.000Z');
 }));
 
-test('clean-ups: expired codes, day-old saved requests and unused photos go; anything in use or recent stays', () => harness.run(async (api) => {
+test('clean-ups: expired codes, day-old saved requests and unused photos or logos go; anything in use or recent stays', () => harness.run(async (api) => {
   const restaurant = await serving(api);
   const now = new Date();
   const old = new Date(now.getTime() - 25 * HOUR);
@@ -209,6 +209,10 @@ test('clean-ups: expired codes, day-old saved requests and unused photos go; any
   await api.photos.upload(`${restaurant.id}/new-unused.jpg`, Buffer.alloc(1), new Date(now.getTime() - HOUR));
   await api.photos.upload('not-a-restaurant/stray.jpg', Buffer.alloc(1), twoDaysAgo);
   await api.sql`update dinein.menu_items set photo_url = ${usedUrl} where id = ${restaurant.dish.id}`;
+  // The logo in use stays; the one it replaced goes.
+  const logoUrl = await api.photos.upload(`${restaurant.id}/logo-current.jpg`, Buffer.alloc(1), twoDaysAgo);
+  await api.photos.upload(`${restaurant.id}/logo-replaced.jpg`, Buffer.alloc(1), twoDaysAgo);
+  await api.sql`update dinein.tenants set logo_url = ${logoUrl} where id = ${restaurant.id}`;
 
   const codes = async () => (await api.sql`select code from dinein.pairing_codes where code in ('900001', '900002') order by code`).map((row) => row.code);
   const keys = async () => (await api.sql`select key from dinein.idempotency_keys where caller = ${caller} order by key`).map((row) => row.key);
@@ -216,14 +220,14 @@ test('clean-ups: expired codes, day-old saved requests and unused photos go; any
 
   const dry = await api.jobs.runDaily({ now, dryRun: true, log });
   assert.ok(dry.cleanUp.pairing_codes >= 1 && dry.cleanUp.idempotency_keys >= 1 && dry.cleanUp.diner_order_refs >= 1);
-  assert.deepEqual(dry.cleanUp.photos, { checked: 2, unused: 1 });
+  assert.deepEqual(dry.cleanUp.photos, { checked: 4, unused: 2 });
   assert.deepEqual([await codes(), await keys(), (await refs()).length, api.photos.removed], [['900001', '900002'], ['new-key-123', 'old-key-123'], 2, []]);
 
   await api.jobs.runDaily({ now, log });
   assert.deepEqual(await codes(), ['900002']);
   assert.deepEqual(await keys(), ['new-key-123']);
   assert.deepEqual(await refs(), [newRef]);
-  assert.deepEqual(api.photos.removed, [`${restaurant.id}/old-unused.jpg`]);
+  assert.deepEqual(api.photos.removed, [`${restaurant.id}/old-unused.jpg`, `${restaurant.id}/logo-replaced.jpg`]);
   const [{ orders }] = await api.sql`select count(*)::int as orders from dinein.orders where tenant_id = ${restaurant.id}`;
   assert.equal(orders, 2, 'orders themselves are never cleaned up');
 }));

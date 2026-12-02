@@ -69,6 +69,9 @@ import { ConsoleService } from './console.service.js';
 import { OwnerControlService } from './owner-control.service.js';
 import { PartnerService } from './partner.service.js';
 import { LiveController } from '../controller/live.controller.js';
+import { LogoController } from '../controller/logo.controller.js';
+import { LogoRouter } from '../router/logo.router.js';
+import { LogoService } from './logo.service.js';
 import { JobRepository } from '../db/job.repository.js';
 import { SmtpMailer } from '../db/smtp-mailer.js';
 import baseLogger from '../shared/logger.js';
@@ -110,6 +113,7 @@ export function createServices({ database, verifyToken, authAdmin, photoStorage,
 
   const storage = photoStorage ?? new SupabasePhotoStorage(client(), settings.supabase.url);
   const photos = new PhotoService({ storage });
+  const logos = new LogoService({ repository: portalRepository, storage, live });
   const dineInSetup = new DineInSetupService({ database, repository: new DineInRepository(sql), branches: portalRepository, live });
 
   // Stage 4: the service day.
@@ -130,6 +134,7 @@ export function createServices({ database, verifyToken, authAdmin, photoStorage,
   const portal = express.Router();
   portal.use(new PortalRouter({ controller: new PortalController({ portal: new PortalService({ repository: portalRepository }), accessOf: access.accessOf }) }).build());
   portal.use(new MenuRouter({ controller: new MenuController({ menu, photos, accessOf: access.accessOf }), access }).build());
+  portal.use(new LogoRouter({ controller: new LogoController({ logos }), access }).build());
   portal.use(new DineInSetupRouter({ controller: new DineInSetupController({ setup: dineInSetup, accessOf: access.accessOf }), access }).build());
   portal.use(new TeamRouter({ controller: new TeamController({ team, counters, accessOf: access.accessOf }), access }).build());
   portal.use(new ServiceSettingsRouter({ controller: new ServiceSettingsController({ settings: serviceSettings }), access }).build());

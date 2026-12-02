@@ -14,7 +14,7 @@ export class OrderRepository {
   async tableByToken(token, sql = this.#sql) {
     const [row] = await sql`
       select t.id, t.tenant_id, t.branch_id, t.number, t.label,
-        te.business_name, te.city, te.timezone, b.name as branch_name, b.is_main,
+        te.business_name, te.city, te.timezone, te.logo_url, b.name as branch_name, b.is_main,
         s.hours, s.paused_until as restaurant_paused_until, p.paused_until as branch_paused_until,
         (select to_jsonb(x) from dinein.table_sessions x where x.table_id = t.id and x.status <> 'closed') as session
       from dinein.dining_tables t

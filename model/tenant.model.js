@@ -94,6 +94,7 @@ export class TenantModel {
         ? { completedSteps: row.onboarding.completed_steps ?? [], completedAt: row.onboarding.completed_at ?? null }
         : null,
       partnerId: row.partner_id,
+      logoUrl: row.logo_url ?? null,
     };
   }
 }

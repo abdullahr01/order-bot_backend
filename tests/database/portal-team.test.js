@@ -165,3 +165,19 @@ test('counters and team are this restaurant’s only; a suspended restaurant can
   const paused = await api.call('POST', '/counter/pair', { body: { code, name: 'Front counter' } });
   assert.deepEqual([paused.status, paused.body.code], [403, 'account_paused']);
 }));
+
+test('the portal and the counter learn the restaurant’s currency: PKR in Pakistan, GBP in the UK, never the other one’s', () => harness.run(async (api) => {
+  const pk = await api.restaurant();
+  const uk = await api.restaurant({ country: 'GB', city: 'London', ownerPhone: '07700 900123' });
+  for (const [place, currency] of [[pk, 'PKR'], [uk, 'GBP']]) {
+    const me = await api.call('GET', '/portal/me', { token: place.ownerToken });
+    assert.deepEqual([me.status, me.body.tenant.currency], [200, currency], 'the owner’s portal');
+
+    const device = await api.pairCounter(place.ownerToken, place.mainBranchId);
+    const session = await api.call('GET', '/counter/session', { headers: { 'x-counter-device': device } });
+    assert.deepEqual([session.status, session.body.restaurant.id, session.body.restaurant.currency], [200, place.id, currency], 'the counter, before anyone unlocks');
+
+    const atCounter = await api.unlockCounter(place.ownerToken, device, place.ownerId);
+    assert.equal((await atCounter('GET', '/me')).body.tenant.currency, currency, 'unlocked at the counter');
+  }
+}));

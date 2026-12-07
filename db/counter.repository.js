@@ -63,7 +63,7 @@ export class CounterRepository {
   async session(tenantId, deviceId, sql = this.#sql) {
     const [row] = await sql`
       select d.id, d.tenant_id, d.branch_id, d.name, d.paired_at, d.paired_by, d.last_seen_at,
-        t.business_name, to_jsonb(b) as branch,
+        t.business_name, t.currency, to_jsonb(b) as branch,
         coalesce((select json_agg(json_build_object('id', m.id, 'name', m.name, 'role', m.role)
             order by m.role = 'tenant_owner', lower(m.name))
           from dinein.team_members m

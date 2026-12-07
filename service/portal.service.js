@@ -31,10 +31,11 @@ export class PortalService {
 
     log.success({ tenantId: actor.tenantId, features: features.length, paused: paused.length }, 'Portal account loaded');
     return {
-      // logoUrl: ours (2026-12-02), not yet in core's PortalMe; null means no logo.
+      // logoUrl (2026-12-02; null means no logo) and currency (2026-12-07, so money shows
+      // as PKR or GBP): ours, not yet in core's PortalMe.
       tenant: {
         id: account.id, businessName: account.business_name, city: account.city, slug: account.slug, ownerName: account.owner_name,
-        logoUrl: account.logo_url ?? null,
+        logoUrl: account.logo_url ?? null, currency: access.tenant.currency,
       },
       plan: { id: subscription.planId, name: catalog.plans[subscription.planId].name },
       subscription: {

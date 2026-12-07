@@ -82,7 +82,8 @@ export class CounterService {
     if (!row) throw apiError('device_revoked', 'This counter is no longer paired. Ask the owner for a new pairing code.');
     return {
       device: toDevice(row),
-      restaurant: { id: row.tenant_id, businessName: row.business_name },
+      // currency (2026-12-07, ours, not yet in core): money on screen and on printed bills.
+      restaurant: { id: row.tenant_id, businessName: row.business_name, currency: row.currency },
       branch: BranchModel.toBranch(row.branch),
       // Staff first, then the owner; by name.
       people: row.people,
